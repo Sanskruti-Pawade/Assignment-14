@@ -1,0 +1,73 @@
+import logging
+import sys
+
+
+def setup_logger(log_file: str = "app.log") -> logging.Logger:
+    """Configure and return a logger that writes to both console and a file."""
+    # 1. Create a custom logger (avoiding root logger side effects)
+    logger = logging.getLogger("lab14_logger")
+    logger.setLevel(logging.DEBUG)  # Capture all levels from DEBUG upward
+    logger.propagate = False  # Prevent duplicate logs if root is configured
+
+    # Clear existing handlers if re-running in an interactive session
+    if logger.handlers:
+        logger.handlers.clear()
+
+    # 2. Create a formatter with timestamp, logger name, level, and message
+    formatter = logging.Formatter(
+        fmt="%(asctime)s | %(name)s | %(levelname)s | %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    # 3. Create console handler (StreamHandler -> stdout)
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(logging.DEBUG)
+    console_handler.setFormatter(formatter)
+
+    # 4. Create file handler (FileHandler -> app.log)
+    file_handler = logging.FileHandler(log_file, mode="a", encoding="utf-8")
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(formatter)
+
+    # 5. Attach handlers to the logger
+    logger.addHandler(console_handler)
+    logger.addHandler(file_handler)
+
+    return logger
+
+
+def demonstrate_logging(logger: logging.Logger) -> None:
+    """Demonstrate all five log levels, variable data, and exception traces."""
+    user = "Samara"
+    item_count = 5
+
+    # Log levels in increasing order of severity
+    logger.debug("Detailed diagnostic info: user=%s, item_count=%d", user, item_count)
+    logger.info("Application workflow step completed for user '%s'.", user)
+    logger.warning("Low threshold warning: remaining quota is getting low.")
+    logger.error("Operation failed: unable to process batch for user '%s'.", user)
+    logger.critical("Critical system failure: shutting down service safely.")
+
+    # Capturing a full stack trace inside an except block
+    try:
+        result = item_count / 0
+        logger.info("Result: %s", result)
+    except ZeroDivisionError:
+        logger.exception("Exception occurred while dividing items by zero")
+
+
+if __name__ == "__main__":
+    app_logger = setup_logger("app.log")
+    demonstrate_logging(app_logger)
+
+OUTPUT
+2026-11-27 23:36:12 | lab14_logger | DEBUG | Detailed diagnostic info: user=Samara, item_count=5
+2026-11-27 23:36:12 | lab14_logger | INFO | Application workflow step completed for user 'Samara'.
+2026-11-27 23:36:12 | lab14_logger | WARNING | Low threshold warning: remaining quota is getting low.
+2026-11-27 23:36:12 | lab14_logger | ERROR | Operation failed: unable to process batch for user 'Samara'.
+2026-11-27 23:36:12 | lab14_logger | CRITICAL | Critical system failure: shutting down service safely.
+2026-11-27 23:36:12 | lab14_logger | ERROR | Exception occurred while dividing items by zero
+Traceback (most recent call last):
+  File "logging_demo.py", line 47, in demonstrate_logging
+    result = item_count / 0
+ZeroDivisionError: division by zero
